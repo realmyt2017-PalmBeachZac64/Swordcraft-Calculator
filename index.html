@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Swordcraft V21 SMP – Coordinate Calculator</title>
+<style>
+:root{--bg:#f3f5f1;--panel:#ffffff;--ink:#1c2620;--muted:#5d6b62;--line:#cfd8d0;--accent:#2f7d3b;--accent-ink:#ffffff;--warn:#a23b2a;--out:#e8efe6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141b17;--panel:#1d2722;--ink:#e6efe8;--muted:#9bab9f;--line:#33423a;--accent:#6cc27a;--accent-ink:#0d1a11;--warn:#ff9d8a;--out:#16201b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141b17;--panel:#1d2722;--ink:#e6efe8;--muted:#9bab9f;--line:#33423a;--accent:#6cc27a;--accent-ink:#0d1a11;--warn:#ff9d8a;--out:#16201b;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Trebuchet MS","Segoe UI",Verdana,sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px 18px 48px}
+h1{font:700 1.9rem/1.15 Georgia,"Times New Roman",serif;margin:0 0 6px}
+p.lead{margin:0 0 22px;color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+.card h2{font:700 1.05rem/1.3 Georgia,serif;margin:0 0 12px}
+.tabs{display:flex;gap:6px;margin-bottom:16px}
+.tabs button{flex:1;padding:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;font:inherit;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:480px){.row{grid-template-columns:1fr}}
+label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:4px}
+input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+.box{background:var(--out);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.box b{display:block;font-size:.85rem;color:var(--muted);font-weight:400}
+.box span{font:700 1.5rem/1.3 "Courier New",monospace;word-break:break-all}
+.cmd{grid-column:1/-1}
+.cmd span{font-size:1.05rem}
+.copy{margin-top:6px;padding:6px 10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;font:inherit;font-size:.85rem;cursor:pointer}
+.err{color:var(--warn);min-height:1.4em;margin:8px 0 0;font-size:.92rem}
+summary{cursor:pointer;font:700 1.05rem/1.3 Georgia,serif}
+details.card[open] summary{margin-bottom:12px}
+.note{color:var(--muted);font-size:.88rem;margin:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Swordcraft V21 SMP coordinate calculator</h1>
+<p class="lead">Convert real-world latitude and longitude into Minecraft X and Z on the server’s 1:1200 Earth map, or the other way around.</p>
+
+
+<div class="tabs" role="tablist">
+<button role="tab" id="t1" aria-selected="true">Latitude/longitude → X/Z</button>
+<button role="tab" id="t2" aria-selected="false">X/Z → Latitude/longitude</button>
+</div>
+
+<section class="card" id="p1">
+<h2>Where in the world?</h2>
+<div class="row">
+<div><label for="lat">Latitude</label><input id="lat" inputmode="decimal" placeholder="e.g. 48.8566"></div>
+<div><label for="lon">Longitude</label><input id="lon" inputmode="decimal" placeholder="e.g. 2.3522"></div>
+</div>
+<p class="note" style="margin-top:8px">North and east are positive. You can paste “lat, lon” into the latitude box.</p>
+<p class="err" id="e1" role="alert"></p>
+<div class="res">
+<div class="box"><b>X</b><span id="ox">–</span></div>
+<div class="box"><b>Z</b><span id="oz">–</span></div>
+<div class="box cmd"><b>Teleport command</b><span id="otp">–</span><br><button class="copy" data-src="otp">Copy command</button></div>
+<div class="box"><b>Nether X</b><span id="nx">–</span></div>
+<div class="box"><b>Nether Z</b><span id="nz">–</span></div>
+</div>
+</section>
+
+<section class="card" id="p2" hidden>
+<h2>Where in Minecraft?</h2>
+<div class="row">
+<div><label for="x">X</label><input id="x" inputmode="decimal" placeholder="e.g. 1105"></div>
+<div><label for="z">Z</label><input id="z" inputmode="decimal" placeholder="e.g. -107"></div>
+</div>
+<p class="note" style="margin-top:8px">Press F3 in game to read your X and Z.</p>
+<p class="err" id="e2" role="alert"></p>
+<div class="res">
+<div class="box"><b>Latitude</b><span id="olat">–</span></div>
+<div class="box"><b>Longitude</b><span id="olon">–</span></div>
+<div class="box cmd"><b>Lat, lon</b><span id="oll">–</span><br><button class="copy" data-src="oll">Copy lat, lon</button></div>
+</div>
+</section>
+
+<p class="note">Results are usually within about 30 blocks of the real spot on the map, and occasionally up to 70. Use them to get close, then adjust by eye.</p>
+<details class="card" id="adv">
+<summary>Advanced: map setup and calibration</summary>
+
+<div class="row">
+<div><label for="W">Map width in blocks (360° of longitude)</label><input id="W" type="number" value="30622"></div>
+<div><label for="H">Map height in blocks</label><input id="H" type="number" value="17570"></div>
+<div><label for="x0">X of longitude 0°</label><input id="x0" type="number" step="any"></div>
+<div><label for="z0">Z of the equator</label><input id="z0" type="number" step="any"></div>
+</div>
+<p class="note" id="info" style="margin-top:10px"></p>
+<h2 style="margin-top:16px">Calibrate from a landmark</h2>
+<div class="row">
+<div><label for="cla">Latitude</label><input id="cla" value="48.8584"></div>
+<div><label for="clo">Longitude</label><input id="clo" value="2.2945"></div>
+<div><label for="cx">X in game</label><input id="cx" value="128.5"></div>
+<div><label for="cz">Z in game</label><input id="cz" value="-3630.5"></div>
+</div>
+<button class="copy" id="cal" style="margin-top:10px">Set offsets from this landmark only</button>
+<p class="note" id="chk" style="margin-top:8px"></p>
+</details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const D=Math.PI/180;
+function R(){const w=parseFloat($('W').value);return w>0?w/(2*Math.PI):null}
+function my(lat){return 1.25*Math.log(Math.tan(Math.PI/4+0.4*lat*D))}
+function imy(y){return 2.5*(Math.atan(Math.exp(y/1.25))-Math.PI/4)/D}
+function off(){return [parseFloat($('x0').value),parseFloat($('z0').value)]}
+function num(s){return parseFloat(String(s).trim().replace(',','.'))}
+function fmt(n,d){return n.toFixed(d)}
+function info(){
+  const r=R();$('info').textContent=r?(((r*D).toFixed(2))+' blocks per degree of longitude at the equator.'):'Enter a map width above 0.';
+}
+function calibrate(){
+  const r=R(),la=num($('cla').value),lo=num($('clo').value),cx=num($('cx').value),cz=num($('cz').value);
+  if(!r||[la,lo,cx,cz].some(isNaN)||Math.abs(la)>=85)return;
+  $('x0').value=(cx-r*lo*D).toFixed(1);$('z0').value=(cz+r*my(la)).toFixed(1);
+  const h=parseFloat($('H').value),z0=parseFloat($('z0').value);
+  $('chk').textContent=(h>0&&isFinite(z0))?('If Z runs from −'+(h/2)+' to '+(h/2)+', the map’s top edge is at latitude '+edge(-h/2,r).toFixed(1)+'° and its bottom edge at '+edge(h/2,r).toFixed(1)+'°.'):'';
+  all();
+}
+function edge(z,r){const y=(parseFloat($('z0').value)-z)/r;return imy(y)}
+function fwd(){
+  const k=R(),[x0,z0]=off(),e=$('e1');e.textContent='';
+  let la=$('lat').value,lo=$('lon').value;
+  if(la.includes(',')&&!lo.trim()){const p=la.split(',');la=p[0];lo=p[1]||'';$('lat').value=la.trim();$('lon').value=lo.trim()}
+  ['ox','oz','otp','nx','nz'].forEach(i=>$(i).textContent='–');
+  if(!k||isNaN(x0)||isNaN(z0)||la.trim()===''||lo.trim()==='')return;
+  const lat=num(la),lon=num(lo);
+  if(isNaN(lat)||isNaN(lon)){e.textContent='Enter latitude and longitude as decimal numbers.';return}
+  if(Math.abs(lat)>=85||Math.abs(lon)>180){e.textContent='Latitude must be between −85 and 85, and longitude between −180 and 180.';return}
+  const x=Math.round(x0+k*lon*D),z=Math.round(z0-k*my(lat));
+  $('ox').textContent=x;$('oz').textContent=z;
+  $('otp').textContent='/tp @s '+x+' ~ '+z;
+  $('nx').textContent=Math.floor(x/8);$('nz').textContent=Math.floor(z/8);
+}
+function rev(){
+  const k=R(),[x0,z0]=off(),e=$('e2');e.textContent='';
+  ['olat','olon','oll'].forEach(i=>$(i).textContent='–');
+  if(!k||isNaN(x0)||isNaN(z0)||$('x').value.trim()===''||$('z').value.trim()==='')return;
+  const x=num($('x').value),z=num($('z').value);
+  if(isNaN(x)||isNaN(z)){e.textContent='Enter X and Z as numbers.';return}
+  const lon=(x-x0)/k/D,lat=imy((z0-z)/k);
+  if(Math.abs(lat)>=85||Math.abs(lon)>180){e.textContent='These coordinates fall outside the map at this scale.';return}
+  $('olat').textContent=fmt(lat,5);$('olon').textContent=fmt(lon,5);
+  $('oll').textContent=fmt(lat,5)+', '+fmt(lon,5);
+}
+function all(){info();fwd();rev()}
+['lat','lon'].forEach(i=>$(i).addEventListener('input',fwd));
+['x','z'].forEach(i=>$(i).addEventListener('input',rev));
+['W','H','x0','z0'].forEach(i=>$(i).addEventListener('input',all));
+$('cal').onclick=calibrate;
+function tab(n){
+  $('p1').hidden=n!==1;$('p2').hidden=n!==2;
+  $('t1').setAttribute('aria-selected',n===1);$('t2').setAttribute('aria-selected',n===2);
+}
+$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{
+  const t=$(b.dataset.src).textContent;if(t==='–')return;
+  const old=b.textContent;
+  try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(_){b.textContent='Select and copy manually'}
+  setTimeout(()=>b.textContent=old,1400);
+}));
+$('x0').value='0';$('z0').value='840.2';all();
+</script>
+</body>
+</html>
